@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none';">
+  <title>AI 会议纪要防越界校验器 · 纯本机零上传 | Meeting Notes Slippage Guard</title>
+  <meta name="description" content="发群前 10 秒查出混进待办里的「可以试试 / 如果法务 / 看排期」与缺负责人缺日期伪待办，支持一键安全拆回三栏草稿。CSP connect-src 'none' 锁死零上传，断网可用。">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="AI 会议纪要防越界校验器 · 0 字节上传（Ideas ≠ Commitments）">
+  <meta property="og:description" content="会上说「可以试试」，别让 AI 替你答应周五交付。纯浏览器本机检查、一键安全拆回三栏草稿，并附飞书妙记/Notion AI/Claude 防越界模板。">
+  <meta property="og:image" content="./og-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Meeting Notes Slippage Guard · 0 Bytes Uploaded">
+  <meta name="twitter:description" content="Catch tentative phrases ('maybe', 'could explore', 'if legal') leaking into AI Action Items and auto-demote them into 3 safe buckets locally.">
+  <meta name="twitter:image" content="./og-card.png">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23161715'/%3E%3Crect x='14' y='15' width='36' height='8' rx='2' fill='%238EC4A8'/%3E%3Crect x='14' y='28' width='36' height='8' rx='2' fill='%23D8B388'/%3E%3Crect x='14' y='41' width='36' height='8' rx='2' fill='%23E48375'/%3E%3C/svg%3E">
+  <style>
+    :root {
+      --paper: #f7f5ef;
+      --card: #fffefa;
+      --ink: #1e1d1a;
+      --muted: #666056;
+      --rule: #dcd6c9;
+      --accent: #2c5548;
+      --danger: #8c2d19;
+      --danger-bg: #fcf2ee;
+      --warn: #7a5210;
+      --warn-bg: #fbf6ea;
+      --ok: #215743;
+      --ok-bg: #eff7f3;
+      --serif: Georgia, "Songti SC", "STSong", "Noto Serif SC", serif;
+      --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+      --mono: "SF Mono", Menlo, ui-monospace, monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--paper); color: var(--ink); font: 15px/1.68 var(--sans); -webkit-font-smoothing: antialiased; }
+    main { max-width: 1060px; margin: 0 auto; padding: 34px clamp(16px, 4vw, 40px) 72px; }
+    .topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 16px; border-bottom: 1px solid var(--rule); font-size: 12px; letter-spacing: 0.1em; color: var(--muted); }
+    .brand { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .brand strong { font-family: var(--serif); font-size: 15px; color: var(--ink); letter-spacing: 0.04em; }
+    .pill-zero { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 1px solid var(--rule); border-radius: 999px; background: var(--card); color: var(--accent); font-size: 12px; letter-spacing: 0.03em; }
+    .pill-zero::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+    .lang-toggle { display: inline-flex; border: 1px solid var(--rule); border-radius: 3px; overflow: hidden; background: var(--card); }
+    .lang-toggle button { border: 0; background: transparent; padding: 5px 12px; font: 12px var(--sans); color: var(--muted); cursor: pointer; }
+    .lang-toggle button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+    header.hero { padding: 28px 0 24px; }
+    h1 { font-family: var(--serif); font-size: clamp(27px, 4vw, 40px); font-weight: 600; line-height: 1.28; max-width: 26ch; }
+    .subtitle { margin-top: 10px; max-width: 68ch; color: var(--muted); font-size: 15px; }
+    .grid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr); gap: 20px; align-items: start; }
+    .panel { min-width: 0; background: var(--card); border: 1px solid var(--rule); padding: 20px; border-radius: 4px; }
+    .panel h2 { font-family: var(--serif); font-size: 18px; font-weight: 600; margin-bottom: 12px; }
+    .demo-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    button.btn { font: 13px/1.3 var(--sans); padding: 8px 12px; border-radius: 3px; border: 1px solid var(--rule); background: var(--card); color: var(--ink); cursor: pointer; }
+    button.btn:hover { border-color: var(--ink); }
+    button.btn-primary { background: var(--ink); border-color: var(--ink); color: #fff; font-weight: 500; padding: 9px 16px; }
+    button.btn-primary:hover { opacity: 0.9; }
+    button.btn-accent { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 500; padding: 9px 14px; }
+    button.btn-accent:hover { opacity: 0.92; }
+    textarea#recap-input { width: 100%; min-height: 270px; font: 13.5px/1.65 var(--mono); padding: 12px; border: 1px solid var(--rule); border-radius: 3px; background: #fff; color: var(--ink); resize: vertical; }
+    .actions { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 8px; }
+    .verdict { border: 1px solid var(--rule); border-left-width: 4px; padding: 14px 16px; border-radius: 3px; margin-bottom: 14px; background: #faf8f3; }
+    .verdict.FAIL { border-color: var(--danger); background: var(--danger-bg); color: var(--danger); }
+    .verdict.PASS { border-color: var(--ok); background: var(--ok-bg); color: var(--ok); }
+    .verdict-title { font-family: var(--serif); font-size: 17px; font-weight: 600; margin-bottom: 5px; }
+    .verdict-desc { font-size: 13.5px; color: var(--ink); line-height: 1.58; }
+    .buckets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
+    .bucket { border: 1px solid var(--rule); border-radius: 3px; padding: 9px 10px; background: #faf8f3; font-size: 12px; }
+    .bucket strong { display: block; font-size: 12.5px; margin-bottom: 2px; color: var(--ink); }
+    .bucket.ok { border-color: #b8d8cb; background: var(--ok-bg); color: var(--ok); }
+    .bucket.miss { border-color: #e6bfb5; background: var(--danger-bg); color: var(--danger); }
+    .issues { display: flex; flex-direction: column; gap: 9px; margin-bottom: 14px; }
+    .issue-card { border: 1px solid var(--rule); border-left: 3px solid var(--danger); padding: 10px 12px; border-radius: 3px; background: #fff; font-size: 13px; }
+    .issue-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; font-family: var(--mono); font-size: 12px; }
+    .tag { font-size: 11px; padding: 2px 7px; border-radius: 2px; font-weight: 600; }
+    .tag-bad { background: var(--danger-bg); color: var(--danger); border: 1px solid #e6bfb5; }
+    .tag-ok { background: var(--ok-bg); color: var(--ok); border: 1px solid #b8d8cb; }
+    .issue-line { font: 12px/1.5 var(--mono); color: var(--muted); background: #faf8f3; padding: 5px 8px; margin-top: 5px; border-radius: 2px; word-break: break-word; }
+    .fixed-box { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--rule); }
+    .fixed-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .fixed-head span { font-size: 12.5px; color: var(--ok); font-weight: 600; }
+    pre.code-out { font: 12.5px/1.62 var(--mono); background: #171817; color: #ece8df; padding: 13px 14px; border-radius: 3px; white-space: pre-wrap; word-break: break-word; }
+    .prompt-section { margin-top: 24px; background: var(--card); border: 1px solid var(--rule); border-left: 4px solid var(--accent); border-radius: 4px; padding: 20px; }
+    .prompt-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .prompt-head h2 { font-family: var(--serif); font-size: 18px; }
+    .prompt-sub { font-size: 13px; color: var(--muted); margin-bottom: 12px; }
+    pre.prompt-pre { font: 13px/1.65 var(--sans); background: #faf8f3; border: 1px solid var(--rule); padding: 14px 16px; border-radius: 3px; white-space: pre-wrap; word-break: break-word; }
+    .receipt-box { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--rule); }
+    .receipt-box img { display: block; width: 100%; max-width: 340px; border-radius: 4px; border: 1px solid var(--rule); margin-top: 8px; }
+    footer { margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--rule); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; font-size: 12px; color: var(--muted); }
+    footer a { color: var(--accent); text-underline-offset: 3px; }
+    @media (max-width: 820px) { .grid, .buckets { grid-template-columns: minmax(0, 1fr); } }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="topbar">
+      <div class="brand">
+        <strong data-i18n="brandTitle">AI 会议纪要防越界校验器</strong>
+        <span class="pill-zero" data-i18n="zeroBadge">纯本机内存解析 · CSP 锁死零外连</span>
+      </div>
+      <div class="lang-toggle" role="group" aria-label="Language">
+        <button type="button" id="btn-zh" aria-pressed="true">中文</button>
+        <button type="button" id="btn-en" aria-pressed="false">EN</button>
+      </div>
+    </div>
+
+    <header class="hero">
+      <h1 data-i18n="heroTitle">会上说「可以试试」，别让 AI 纪要替你答应周五交付</h1>
+      <p class="subtitle" data-i18n="heroSub">
+        粘贴飞书妙记、钉钉、Notion AI、Granola 或 Claude 生成的会议纪要，1 秒查出混进待办里的试探词、缺负责人和缺截止日期，并可一键安全降级拆回「已确认 / 待评估 / 前提风险」三栏。全程零上传，断网可用。
+      </p>
+    </header>
+
+    <div class="grid">
+      <section class="panel" aria-label="Input">
+        <h2 data-i18n="inputTitle">1. 粘贴待发群的 AI 会议纪要（仅留在本机内存）</h2>
+        <div class="demo-row">
+          <button type="button" class="btn" id="btn-demo-slippery" data-i18n="demoSlippery">载入反例 · 越界 AI 纪要</button>
+          <button type="button" class="btn" id="btn-demo-clean" data-i18n="demoClean">载入正例 · 合规三栏纪要</button>
+        </div>
+        <textarea id="recap-input" spellcheck="false"></textarea>
+        <div class="actions">
+          <button type="button" class="btn btn-primary" id="btn-lint" data-i18n="lintBtn">立即检查越界风险</button>
+          <button type="button" class="btn btn-accent" id="btn-autofix" data-i18n="fixBtn">一键安全拆回三栏草稿</button>
+          <button type="button" class="btn" id="btn-clear" data-i18n="clearBtn">清空</button>
+        </div>
+      </section>
+
+      <section class="panel" aria-label="Result">
+        <h2 data-i18n="resultTitle">2. 发群前拦截报告</h2>
+        <div id="result-root"></div>
+        <div class="actions">
+          <button type="button" class="btn" id="btn-receipt" data-i18n="receiptBtn">导出脱敏核验卡 (PNG · 零正文)</button>
+        </div>
+        <div class="receipt-box" id="receipt-box" hidden>
+          <div class="fixed-head">
+            <span data-i18n="receiptReady">已生成零正文脱敏核验卡（不含任何人名或会议内容）</span>
+            <a class="btn btn-primary" id="receipt-download" download="meeting-guard-receipt.png" data-i18n="receiptDownload" style="text-decoration:none;">下载 PNG</a>
+          </div>
+          <img id="receipt-preview" alt="Zero-PII Meeting Guard Receipt">
+        </div>
+        <div class="fixed-box" id="fixed-box" hidden>
+          <div class="fixed-head">
+            <span id="fixed-summary"></span>
+            <div>
+              <button type="button" class="btn" id="btn-apply-fixed" data-i18n="applyFixedBtn">替换到左侧</button>
+              <button type="button" class="btn btn-primary" id="btn-copy-fixed" data-i18n="copyFixedBtn">复制安全三栏纪要</button>
+            </div>
+          </div>
+          <pre class="code-out" id="fixed-output"></pre>
+        </div>
+      </section>
+    </div>
+
+    <section class="prompt-section" aria-label="Drop-in Prompt Guard">
+      <div class="prompt-head">
+        <h2 data-i18n="promptTitle">源头防越界：直接粘进飞书妙记 / Notion AI / Granola / Claude 的三栏提示词</h2>
+        <button type="button" class="btn btn-primary" id="btn-copy-prompt" data-i18n="copyPromptBtn">一键复制三栏模板</button>
+      </div>
+      <p class="prompt-sub" data-i18n="promptSub">把下面规则设为会议纪要默认模板，先在源头把「设想」和「承诺」拆开；发群前再贴回上方花 10 秒复核。</p>
+      <pre class="prompt-pre" id="prompt-text"></pre>
+    </section>
+
+    <footer>
+      <span data-i18n="footerLeft">请致天下AI · Eli 开源协作边界小工具（MIT · 零追踪 · CSP connect-src 'none'）</span>
+      <span>
+        <span data-i18n="footerRightPrefix">克制的桌面语音与本地办公工具：</span>
+        <a href="https://heycue.io/" target="_blank" rel="noopener">HeyCue</a>
+        <span> · </span>
+        <a href="https://cueoffice.ai/" target="_blank" rel="noopener">Cue Office</a>
+      </span>
+    </footer>
+  </main>
+  <script type="module" src="./app.mjs"></script>
+</body>
+</html>

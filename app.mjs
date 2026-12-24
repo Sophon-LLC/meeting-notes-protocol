@@ -1,0 +1,259 @@
+import { lintMeetingRecap, autoSplitToThreeBuckets, DEMOS, PROMPTS } from "./lint-core.mjs";
+import { renderMeetingReceiptToCanvas } from "./receipt-card.mjs";
+
+const I18N = {
+  zh: {
+    brandTitle: "AI 会议纪要防越界校验器",
+    zeroBadge: "纯本机内存解析 · CSP 锁死零外连",
+    heroTitle: "会上说「可以试试」，别让 AI 纪要替你答应周五交付",
+    heroSub:
+      "粘贴飞书妙记、钉钉、Notion AI、Granola 或 Claude 生成的会议纪要，1 秒查出混进待办里的试探词、缺负责人和缺截止日期，并可一键安全降级拆回「已确认 / 待评估 / 前提风险」三栏。全程零上传，断网可用。",
+    inputTitle: "1. 粘贴待发群的 AI 会议纪要（仅留在本机内存）",
+    demoSlippery: "载入反例 · 越界 AI 纪要",
+    demoClean: "载入正例 · 合规三栏纪要",
+    lintBtn: "立即检查越界风险",
+    fixBtn: "一键安全拆回三栏草稿",
+    clearBtn: "清空",
+    resultTitle: "2. 发群前拦截报告",
+    applyFixedBtn: "替换到左侧",
+    copyFixedBtn: "复制安全三栏纪要",
+    copiedFixed: "已复制安全三栏纪要",
+    promptTitle: "源头防越界：直接粘进飞书妙记 / Notion AI / Granola / Claude 的三栏提示词",
+    copyPromptBtn: "一键复制三栏模板",
+    copiedPrompt: "已复制三栏模板",
+    promptSub: "把下面规则设为会议纪要默认模板，先在源头把「设想」和「承诺」拆开；发群前再贴回上方花 10 秒复核。",
+    footerLeft: "请致天下AI · Eli 开源协作边界小工具（MIT · 零追踪 · CSP connect-src 'none'）",
+    footerRightPrefix: "克制的桌面语音与本地办公工具：",
+    buckets: ["一、已确认事项", "二、待评估设想", "三、前提与风险"],
+    bucketOk: "栏位齐全",
+    bucketMiss: "缺失栏位",
+    passTitle: "通过校验：三栏完整，0 条承诺越界风险",
+    passDesc: (n) => `共核验 ${n} 条已确认事项，全部具备明确负责人与日期且未混入试探性措辞。可放心人工复核后发群。`,
+    failTitle: (n) => `拦截到 ${n} 处承诺越界或结构缺失`,
+    failDesc: "建议先点左侧「一键安全拆回三栏草稿」，把带限定条件或无负责人的条目降级回设想/风险栏，再人工确认发群。",
+    codeMap: {
+      HEDGE_IN_CONFIRMED: (i) => `待办混入试探词「${i.match}」：严禁把条件讨论写成硬承诺，应降级至待评估或前提风险栏。`,
+      MISSING_OWNER: () => "已确认事项缺少明确负责人（需标明 @姓名 或 负责人：XXX）。",
+      MISSING_DATE: () => "已确认事项缺少明确截止日期或时间窗口（如 2026-12-28 / 周四）。",
+      MISSING_BUCKET_CONFIRMED: () => "缺少「一、已确认事项」栏位。",
+      MISSING_BUCKET_IDEAS: () => "缺少「二、待评估设想」栏位（脑暴与试探项无处安放时容易滑进待办）。",
+      MISSING_BUCKET_RISKS: () => "缺少「三、前提与风险」栏位（法务、审批、外部依赖应单独列出）。",
+    },
+    fixedSummary: (moved, kept) => `已自动降级 ${moved} 条越界/待补条目，保留 ${kept} 条明确承诺，校验结果 0 风险`,
+    receiptBtn: "生成工作群防坑提醒卡 (PNG · 零正文)",
+    receiptReady: "已生成工作群防坑提醒卡（不含任何人名或会议内容，可直接转发）",
+    receiptDownload: "下载 PNG",
+    emptyHint: "请在左侧粘贴任意 AI 生成的会议纪要，或点击上方「载入反例」立即体验拦截效果。",
+  },
+  en: {
+    brandTitle: "Meeting Notes Slippage Guard",
+    zeroBadge: "100% In-Browser · CSP connect-src 'none'",
+    heroTitle: "Catch AI meeting notes turning 'we could explore' into 'ship Friday'",
+    heroSub:
+      "Paste any recap from Granola, Notion AI, Zoom AI, Feishu, or Claude. Flags tentative hedges, missing owners/dates, and missing buckets in 1 second—and auto-demotes slippery lines into a safe 3-bucket draft locally.",
+    inputTitle: "1. Paste an AI meeting recap (never leaves browser RAM)",
+    demoSlippery: "Load Slippery AI Recap",
+    demoClean: "Load Safe 3-Bucket Demo",
+    lintBtn: "Check Slippage",
+    fixBtn: "Auto-Demote to Safe 3 Buckets",
+    clearBtn: "Clear",
+    resultTitle: "2. Pre-Send Guard Report",
+    applyFixedBtn: "Apply to Editor",
+    copyFixedBtn: "Copy Safe 3-Bucket Draft",
+    copiedFixed: "Safe draft copied",
+    promptTitle: "Stop Slippage at the Source: Drop-In 3-Bucket Prompt Guard",
+    copyPromptBtn: "Copy Prompt Guard",
+    copiedPrompt: "Prompt guard copied",
+    promptSub: "Paste this into Granola, Notion AI, Otter, or Claude summary templates, then run a 10-second check above before posting.",
+    footerLeft: "Built by Eli (Sophon LLC) · MIT · Zero tracking · CSP connect-src 'none'",
+    footerRightPrefix: "Calm desktop voice & local office tools: ",
+    buckets: ["1. Confirmed", "2. Tentative Ideas", "3. Dependencies"],
+    bucketOk: "Present",
+    bucketMiss: "Missing",
+    passTitle: "PASS: All 3 buckets intact, 0 commitment slippage risks",
+    passDesc: (n) => `Verified ${n} confirmed commitment(s) with explicit owners, dates, and zero tentative hedge phrases.`,
+    failTitle: (n) => `BLOCKED: ${n} commitment-slippage or structure issue(s) found`,
+    failDesc: "Click 'Auto-Demote to Safe 3 Buckets' to move hedged or unowned lines out of Confirmed Commitments before posting.",
+    codeMap: {
+      HEDGE_IN_CONFIRMED: (i) => `Tentative phrase "${i.match}" inside Confirmed Commitments—move to Tentative Ideas or Dependencies.`,
+      MISSING_OWNER: () => "Confirmed commitment is missing an explicit owner (@handle / Owner:).",
+      MISSING_DATE: () => "Confirmed commitment is missing an explicit target date or time window.",
+      MISSING_BUCKET_CONFIRMED: () => "Missing Bucket 1: Confirmed Commitments.",
+      MISSING_BUCKET_IDEAS: () => "Missing Bucket 2: Tentative Ideas (ideas slip into Action Items when this bucket is absent).",
+      MISSING_BUCKET_RISKS: () => "Missing Bucket 3: Open Dependencies & Risks.",
+    },
+    fixedSummary: (moved, kept) => `Demoted ${moved} slippery/incomplete line(s), kept ${kept} verified commitment(s) — 0 slippage risks`,
+    receiptBtn: "Export Team Warning Card (PNG)",
+    receiptReady: "Zero-text team warning card ready (safe to drop in Slack/Teams)",
+    receiptDownload: "Download PNG",
+    emptyHint: "Paste any AI meeting recap on the left, or click 'Load Slippery AI Recap' to see slippage detection live.",
+  },
+};
+
+let lang = "zh";
+let lastReport = null;
+let lastFixed = null;
+const $ = (id) => document.getElementById(id);
+const input = $("recap-input");
+const resultRoot = $("result-root");
+const fixedBox = $("fixed-box");
+const fixedSummary = $("fixed-summary");
+const fixedOutput = $("fixed-output");
+const receiptBox = $("receipt-box");
+const receiptPreview = $("receipt-preview");
+const receiptDownload = $("receipt-download");
+const promptText = $("prompt-text");
+
+function esc(s) {
+  return String(s).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
+}
+
+function renderLint() {
+  const d = I18N[lang];
+  const raw = input.value.trim();
+  if (!raw) {
+    lastReport = null;
+    receiptBox.hidden = true;
+    resultRoot.innerHTML = `<div class="verdict">${esc(d.emptyHint)}</div>`;
+    return;
+  }
+  const res = lintMeetingRecap(raw);
+  lastReport = res;
+  const verdictHtml = res.ok
+    ? `<div class="verdict PASS"><div class="verdict-title">${esc(d.passTitle)}</div><div class="verdict-desc">${esc(d.passDesc(res.confirmedItems))}</div></div>`
+    : `<div class="verdict FAIL"><div class="verdict-title">${esc(d.failTitle(res.issues.length))}</div><div class="verdict-desc">${esc(d.failDesc)}</div></div>`;
+
+  const bucketFlags = [res.buckets.confirmed, res.buckets.ideas, res.buckets.risks];
+  const bucketsHtml = `<div class="buckets">${d.buckets
+    .map(
+      (label, i) =>
+        `<div class="bucket ${bucketFlags[i] ? "ok" : "miss"}"><strong>${esc(label)}</strong><span>${esc(
+          bucketFlags[i] ? d.bucketOk : d.bucketMiss
+        )}</span></div>`
+    )
+    .join("")}</div>`;
+
+  const issuesHtml = res.issues.length
+    ? `<div class="issues">${res.issues
+        .map((issue) => {
+          const msg = d.codeMap[issue.code] ? d.codeMap[issue.code](issue) : issue.message;
+          const snippet = issue.text ? `<div class="issue-line">${esc(issue.text)}</div>` : "";
+          return `<div class="issue-card"><div class="issue-head"><span>L${issue.line}</span><span class="tag tag-bad">${esc(issue.code)}</span></div><div>${esc(msg)}</div>${snippet}</div>`;
+        })
+        .join("")}</div>`
+    : "";
+
+  resultRoot.innerHTML = verdictHtml + bucketsHtml + issuesHtml;
+}
+
+function runAutoFix() {
+  const raw = input.value.trim();
+  if (!raw) return;
+  lastFixed = autoSplitToThreeBuckets(raw, lang);
+  fixedSummary.textContent = I18N[lang].fixedSummary(lastFixed.movedCount, lastFixed.keptConfirmed);
+  fixedOutput.textContent = lastFixed.markdown;
+  fixedBox.hidden = false;
+}
+
+function applyLang(next, { reloadDemo = false } = {}) {
+  lang = next;
+  document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
+  document.title =
+    lang === "zh"
+      ? "AI 会议纪要防越界校验器 · 纯本机零上传"
+      : "Meeting Notes Slippage Guard — 0 Bytes Uploaded";
+  $("btn-zh").setAttribute("aria-pressed", String(lang === "zh"));
+  $("btn-en").setAttribute("aria-pressed", String(lang === "en"));
+  const d = I18N[lang];
+  for (const el of document.querySelectorAll("[data-i18n]")) {
+    const k = el.dataset.i18n;
+    if (typeof d[k] === "string") el.textContent = d[k];
+  }
+  promptText.textContent = PROMPTS[lang];
+  if (reloadDemo) {
+    input.value = lang === "zh" ? DEMOS.zhSlippery : DEMOS.enSlippery;
+    fixedBox.hidden = true;
+    lastFixed = null;
+  }
+  renderLint();
+  if (lastFixed) runAutoFix();
+}
+
+$("btn-zh").addEventListener("click", () => applyLang("zh", { reloadDemo: input.value === DEMOS.enSlippery || input.value === DEMOS.enClean }));
+$("btn-en").addEventListener("click", () => applyLang("en", { reloadDemo: input.value === DEMOS.zhSlippery || input.value === DEMOS.zhClean }));
+$("btn-demo-slippery").addEventListener("click", () => {
+  input.value = lang === "zh" ? DEMOS.zhSlippery : DEMOS.enSlippery;
+  fixedBox.hidden = true;
+  lastFixed = null;
+  renderLint();
+});
+$("btn-demo-clean").addEventListener("click", () => {
+  input.value = lang === "zh" ? DEMOS.zhClean : DEMOS.enClean;
+  fixedBox.hidden = true;
+  lastFixed = null;
+  renderLint();
+});
+$("btn-lint").addEventListener("click", renderLint);
+$("btn-autofix").addEventListener("click", runAutoFix);
+$("btn-clear").addEventListener("click", () => {
+  input.value = "";
+  fixedBox.hidden = true;
+  lastFixed = null;
+  renderLint();
+});
+$("btn-apply-fixed").addEventListener("click", () => {
+  if (!lastFixed) return;
+  input.value = lastFixed.markdown;
+  fixedBox.hidden = true;
+  lastFixed = null;
+  renderLint();
+});
+$("btn-copy-fixed").addEventListener("click", async () => {
+  if (!lastFixed) return;
+  const btn = $("btn-copy-fixed");
+  try { await navigator.clipboard.writeText(lastFixed.markdown); } catch {}
+  btn.textContent = I18N[lang].copiedFixed;
+  setTimeout(() => { btn.textContent = I18N[lang].copyFixedBtn; }, 1800);
+});
+$("btn-copy-prompt").addEventListener("click", async () => {
+  const btn = $("btn-copy-prompt");
+  try { await navigator.clipboard.writeText(PROMPTS[lang]); } catch {}
+  btn.textContent = I18N[lang].copiedPrompt;
+  setTimeout(() => { btn.textContent = I18N[lang].copyPromptBtn; }, 1800);
+});
+$("btn-receipt").addEventListener("click", () => {
+  if (!lastReport) return;
+  const canvas = document.createElement("canvas");
+  renderMeetingReceiptToCanvas(canvas, lastReport, { fixed: lastFixed, lang });
+  const dataUrl = canvas.toDataURL("image/png");
+  receiptPreview.src = dataUrl;
+  receiptDownload.href = dataUrl;
+  receiptDownload.download = `meeting-guard-receipt-${lang}.png`;
+  receiptBox.hidden = false;
+});
+input.addEventListener("input", () => {
+  fixedBox.hidden = true;
+  receiptBox.hidden = true;
+  lastFixed = null;
+  renderLint();
+});
+
+function resolveInitialLang(searchParams) {
+  const explicit = (searchParams.get("lang") || "").toLowerCase();
+  if (explicit === "en") return "en";
+  if (explicit === "zh") return "zh";
+  const langs = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ""];
+  return langs.some((l) => /^zh\b/i.test(l)) ? "zh" : "en";
+}
+
+const params = new URLSearchParams(window.location.search);
+const initLang = resolveInitialLang(params);
+const initDemo = params.get("demo") || "slippery";
+applyLang(initLang);
+if (initDemo === "clean") {
+  input.value = initLang === "zh" ? DEMOS.zhClean : DEMOS.enClean;
+} else {
+  input.value = initLang === "zh" ? DEMOS.zhSlippery : DEMOS.enSlippery;
+}
+renderLint();
+document.documentElement.dataset.appReady = "1";

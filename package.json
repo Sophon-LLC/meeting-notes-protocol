@@ -1,0 +1,12 @@
+{
+  "name": "meeting-notes-protocol",
+  "version": "1.0.0",
+  "description": "Zero-upload 3-bucket meeting notes commitment-slippage guard (browser web app + Node CLI + bilingual prompt templates).",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test verify.test.mjs",
+    "build": "node build-dist.mjs",
+    "e2e": "node e2e-csp.mjs"
+  }
+}

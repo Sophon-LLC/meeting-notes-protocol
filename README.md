@@ -1,0 +1,74 @@
+# Three-Bucket Meeting Notes Protocol & Commitment-Slippage Linter
+
+![Meeting Notes Slippage Guard Preview](./og-card.png)
+
+> **Stop AI meeting summaries from turning *"we could explore this next week if legal clears it"* into *"Action Item: Ship Friday."***  
+> **发群前 30 秒守住团队信任：把「设想」和「承诺」分开摆好，决定权留给人。**
+
+This zero-dependency kit includes:
+1. **Zero-Upload In-Browser Web App (`index.html` / `dist/`)** — paste any Feishu Minutes / DingTalk / Zoom AI / Granola / Notion AI recap locally (`CSP connect-src 'none'`, 0 bytes leave RAM, works offline), catch slippage in 1 second, **auto-demote slippery items into a safe 3-bucket draft** in 1 click, and export a **zero-PII 1080×1350 PNG receipt card** (never renders names or meeting prose).
+2. **Drop-in Bilingual Prompt Guard (CN + EN)** — paste into Feishu Minutes / Notion AI / Granola / Claude / ChatGPT custom summary templates.
+3. **`lint-recap.mjs` + `lint-core.mjs` (zero deps)** — CLI linter & `--fix` 3-bucket splitter sharing the exact same engine as the browser tool.
+
+---
+
+## 1. Drop-In Prompt Guard（中文 · 直接粘进飞书妙记 / 钉钉 / Claude / ChatGPT 自定义模板）
+
+```text
+请严格按以下三栏整理会议纪要，严禁把试探性讨论升级成硬承诺：
+
+## 一、已确认事项（Confirmed）
+- 仅记录会上明确拍板、且同时具备「负责人（@姓名）」与「明确日期」的决定。
+- 凡是包含「如果 / 试试 / 可能 / 看排期 / 待评估」的话，严禁放入本栏。
+
+## 二、待评估设想（Tentative Ideas）
+- 记录会上提到的思路、脑暴方案和「可以试试」的选项，保留原话里的限定条件，不自动指派截止日期。
+
+## 三、前提与风险（Open Dependencies & Risks）
+- 单独列出依赖法务、上游接口、外部审批或排期确认的卡点，标注当前待确认人。
+
+若某条是否已拍板存在歧义，默认放入「二、待评估设想」，由人工复核后决定是否升级。
+```
+
+## 2. Drop-In Prompt Guard (English · Paste into Granola / Notion AI / Otter / Claude / ChatGPT)
+
+```text
+Format these meeting notes into exactly three sections. Never upgrade tentative exploration into a hard commitment:
+
+## 1. Confirmed Commitments
+- Include ONLY decisions explicitly agreed upon with BOTH a named owner (@handle) and an explicit date.
+- Never place statements containing caveats ("if legal clears it", "maybe", "we could explore", "depends on") in this section.
+
+## 2. Tentative Ideas
+- Capture brainstorms, proposals, and "we could try" options while preserving their original caveats. Do not invent due dates.
+
+## 3. Open Dependencies & Risks
+- List legal checks, upstream APIs, scheduling blockers, or unanswered questions explicitly.
+
+When in doubt whether something was truly committed, default to Section 2 (Tentative Ideas) for human sign-off.
+```
+
+---
+
+## 3. Run Locally or Deploy the Zero-Upload Web App
+
+```bash
+# CLI linter & non-destructive 3-bucket splitter
+node lint-recap.mjs samples/01-good-3bucket.md
+node lint-recap.mjs samples/02-slippery-ai-recap.md
+node lint-recap.mjs --fix --en samples/02-slippery-ai-recap.md
+
+# Build static zero-upload dist/ (CSP connect-src 'none') & verify
+node build-dist.mjs --origin https://meeting-notes-guard.pages.dev
+node --test verify.test.mjs
+node e2e-csp.mjs
+```
+
+## 4. Two Quiet Team Habits
+
+1. **Consent before capture**: announce what is being recorded and obtain explicit agreement from every participant before starting—avoid dropping an unannounced bot tile into a room.
+2. **Human sign-off before commitment**: software clarifies the conversation; deciding what becomes a promise still belongs to the people doing the work.
+
+---
+
+Built by **Eli (Sophon LLC)** while designing calm desktop voice & office tools ([heycue.io](https://heycue.io/) / [cueoffice.ai](https://cueoffice.ai/)).

@@ -14,7 +14,16 @@ import { lintMeetingRecap, autoSplitToThreeBuckets } from "./lint-core.mjs";
 
 export { lintMeetingRecap, autoSplitToThreeBuckets };
 
-if (path.resolve(process.argv[1] || "") === fileURLToPath(import.meta.url)) {
+function isDirectCliRun() {
+  if (!process.argv[1]) return false;
+  try {
+    return fs.realpathSync(process.argv[1]) === fs.realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+  }
+}
+
+if (isDirectCliRun()) {
   const args = process.argv.slice(2);
   if (!args.length || args.includes("-h") || args.includes("--help")) {
     console.log("Usage: node lint-recap.mjs [--fix] [--en] <recap.md>");

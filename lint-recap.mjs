@@ -4,8 +4,13 @@
  * Catches "commitment slippage" BEFORE you post a recap into a team channel.
  *
  * Usage:
- *   node lint-recap.mjs path/to/recap.md
- *   node lint-recap.mjs --fix [--en] path/to/recap.md
+ *   node lint-recap.mjs <recap.md...>
+ *   node lint-recap.mjs --fix [--en] <recap.md>
+ *
+ * Exit codes:
+ *   0 = clean 3-bucket recap (or --fix succeeded)
+ *   1 = commitment slippage detected
+ *   2 = usage error, unknown option, or unreadable file
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -13,6 +18,8 @@ import { fileURLToPath } from "node:url";
 import { lintMeetingRecap, autoSplitToThreeBuckets } from "./lint-core.mjs";
 
 export { lintMeetingRecap, autoSplitToThreeBuckets };
+
+const USAGE = "Usage: node lint-recap.mjs [--fix] [--en] <recap.md...>";
 
 function isDirectCliRun() {
   if (!process.argv[1]) return false;
@@ -25,31 +32,73 @@ function isDirectCliRun() {
 
 if (isDirectCliRun()) {
   const args = process.argv.slice(2);
-  if (!args.length || args.includes("-h") || args.includes("--help")) {
-    console.log("Usage: node lint-recap.mjs [--fix] [--en] <recap.md>");
+  if (args.includes("-h") || args.includes("--help")) {
+    console.log(USAGE);
     process.exit(0);
   }
-  const fixMode = args.includes("--fix");
-  const lang = args.includes("--en") ? "en" : "zh";
-  const target = args.find((a) => !a.startsWith("-"));
-  if (!target) {
-    console.error("Missing <recap.md> path.");
-    process.exit(1);
+  if (args.length === 0) {
+    console.error(`Missing <recap.md> path.\n${USAGE}`);
+    process.exit(2);
   }
-  const md = fs.readFileSync(path.resolve(target), "utf8");
-  if (fixMode) {
-    const fixed = autoSplitToThreeBuckets(md, lang);
-    console.log(fixed.markdown);
-    process.exit(0);
+
+  let fixMode = false;
+  let lang = "zh";
+  let endOfOpts = false;
+  const targets = [];
+  for (const a of args) {
+    if (endOfOpts) {
+      targets.push(a);
+    } else if (a === "--") {
+      endOfOpts = true;
+    } else if (a === "--fix") {
+      fixMode = true;
+    } else if (a === "--en") {
+      lang = "en";
+    } else if (a.startsWith("-")) {
+      console.error(`Unknown option: ${a}\n${USAGE}`);
+      process.exit(2);
+    } else {
+      targets.push(a);
+    }
   }
-  const res = lintMeetingRecap(md);
-  if (res.ok) {
-    console.log(`RECAP_LINT_PASS: ${target} (3 buckets intact, ${res.confirmedItems} confirmed item(s), 0 slippage warnings)`);
-    process.exit(0);
+
+  if (targets.length === 0) {
+    console.error(`Missing <recap.md> path.\n${USAGE}`);
+    process.exit(2);
   }
-  console.error(`RECAP_LINT_FAIL: ${target} (${res.issues.length} issue(s))`);
-  for (const issue of res.issues) {
-    console.error(`  - [L${issue.line}] ${issue.code}: ${issue.message}`);
+  if (fixMode && targets.length > 1) {
+    console.error(`--fix accepts exactly one target (got ${targets.length}).\n${USAGE}`);
+    process.exit(2);
   }
-  process.exit(1);
+
+  let anyFail = false;
+  let anyReadError = false;
+  for (const target of targets) {
+    let md;
+    try {
+      md = fs.readFileSync(path.resolve(target), "utf8");
+    } catch (err) {
+      console.error(`Failed to read '${target}': ${err.message}`);
+      anyReadError = true;
+      continue;
+    }
+    if (fixMode) {
+      const fixed = autoSplitToThreeBuckets(md, lang);
+      console.log(fixed.markdown);
+      process.exit(0);
+    }
+    const res = lintMeetingRecap(md);
+    if (res.ok) {
+      console.log(`RECAP_LINT_PASS: ${target} (3 buckets intact, ${res.confirmedItems} confirmed item(s), 0 slippage warnings)`);
+    } else {
+      anyFail = true;
+      console.error(`RECAP_LINT_FAIL: ${target} (${res.issues.length} issue(s))`);
+      for (const issue of res.issues) {
+        console.error(`  - [L${issue.line}] ${issue.code}: ${issue.message}`);
+      }
+    }
+  }
+
+  if (anyReadError) process.exit(2);
+  process.exit(anyFail ? 1 : 0);
 }

@@ -1,10 +1,10 @@
 /**
  * Pure ESM core for the Three-Bucket Meeting Notes Protocol & Commitment-Slippage Guard.
- * Zero dependencies, zero network calls — shared identically by Node CLI and Browser UI.
+ * Zero dependencies, zero network calls.
  */
 
 export const HEDGE_RE =
-  /(?:可以试试|试试|可能|也许|如果[^，。,\n]{1,14}|取决于|看排期|回头看|先看看|待评估|探索一下|\b(?:maybe|might|could explore|explore|if legal|depends on|tentative|possibly|consider|TBD)\b)/i;
+  /(?:可以试试|试试|可能|也许|如果[^，。,\n]{1,14}|取决于|看排期|回头看|先看看|待评估|探索一下|\b(?:maybe|may|might|could|should|probably|look\s+into|someone|explore|if legal|depends on|tentative|possibly|consider|TBD)\b)/i;
 export const DEP_RE =
   /(?:法务|审批|上游|接口|排期|预算|合规|依赖|阻塞|等待[^，。,\n]{1,10}|\b(?:legal|approval|upstream|blocker|depends on|budget|security review|waiting on|compliance)\b)/i;
 
@@ -16,9 +16,9 @@ export const RISKS_HEAD_RE =
   /^#{1,3}\s*(?:.*(?:前提|风险|依赖|卡点|Risks?|Dependencies|Caveats?|Blockers?).*)$/i;
 
 export const OWNER_RE =
-  /(?:@[A-Za-z0-9_.\u4e00-\u9fa5-]+|负责人[:：]\s*\S+|Owner:\s*\S+|\bby\s+[A-Z][a-z]+)/i;
+  /(?:@[A-Za-z0-9_.\u4e00-\u9fa5-]+|负责人[:：]\s*\S+|Owner:\s*\S+)/i;
 export const DATE_RE =
-  /(?:\d{4}-\d{2}-\d{2}|\d{1,2}\/\d{1,2}|\d{1,2}月\d{1,2}日|周[一二三四五六日天]|下周|本周|明天|今天|\b(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun|Monday|Tuesday|Wednesday|Thursday|Friday|EOD|EOW|Q[1-4]|Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b)/i;
+  /(?:\d{4}-\d{2}-\d{2}|\d{1,2}\/\d{1,2}|\d{1,2}月\d{1,2}日|周[一二三四五六日天]|下周|本周|明天|今天|\b(?:[Mm]on(?:day)?|[Tt]ue(?:sday)?|[Ww]ed(?:nesday)?|[Tt]hu(?:rsday)?|[Ff]ri(?:day)?|[Ss]at(?:urday)?|[Ss]un(?:day)?|EOD|eod|EOW|eow|Q[1-4]|(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+\d{1,2})\b)/;
 
 const BULLET_RE = /^(?:[-*•·]|\d+\.)\s+(.+)$/;
 

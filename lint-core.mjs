@@ -9,16 +9,16 @@ export const DEP_RE =
   /(?:法务|审批|上游|接口|排期|预算|合规|依赖|阻塞|等待[^，。,\n]{1,10}|\b(?:legal|approval|upstream|blocker|depends on|budget|security review|waiting on|compliance)\b)/i;
 
 export const CONFIRMED_HEAD_RE =
-  /^#{1,3}\s*(?:.*(?:已确认|确认事项|待办|行动项|Action\s*Items?|Confirmed|Commitments?).*)$/i;
+  /^#{1,3}\s*(?:.*(?:已确认|(?<!未|待)确认事项|待办|行动项|\bAction\s*Items?\b|\bConfirmed\b|\bCommitments?\b).*)$/i;
 export const IDEAS_HEAD_RE =
-  /^#{1,3}\s*(?:.*(?:待评估|设想|想法|探索中|Ideas?|Tentative|Proposals?).*)$/i;
+  /^#{1,3}\s*(?:.*(?:待评估|未确认|待确认|设想|想法|探索中|\bIdeas?\b|\bTentative(?:ly)?\b|\bProposals?\b|\bProposed\b|\bUnconfirmed\b).*)$/i;
 export const RISKS_HEAD_RE =
-  /^#{1,3}\s*(?:.*(?:前提|风险|依赖|卡点|Risks?|Dependencies|Caveats?|Blockers?).*)$/i;
+  /^#{1,3}\s*(?:.*(?:前提|风险|依赖|卡点|\bRisks?\b|\bDependencies\b|\bCaveats?\b|\bBlockers?\b|\bOpen\s+Questions?\b).*)$/i;
 
 export const OWNER_RE =
   /(?:(?:^|[\s(（])@[A-Za-z0-9_.\u4e00-\u9fa5-]+|负责人[:：]\s*\S+|Owner:\s*\S+)/i;
 export const DATE_RE =
-  /(?:\d{4}-\d{2}-\d{2}|\d{1,2}\/\d{1,2}|\d{1,2}月\d{1,2}日|周[一二三四五六日天]|下周|本周|明天|今天|\b(?:Mon|Monday|Tue|Tuesday|Wed|Wednesday|Thu|Thursday|Fri|Friday|Sat|Saturday|Sun|Sunday|EOD|eod|EOW|eow|Q[1-4]|(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{1,2})\b)/;
+  /(?:\d{4}-\d{2}-\d{2}|\b(?:0?[1-9]|1[0-2])\/(?:0?[1-9]|[12]\d|3[01])\b|\d{1,2}月\d{1,2}日|周[一二三四五六日天]|下周|本周|明天|今天|\b(?:Mon|Monday|Tue|Tuesday|Wed|Wednesday|Thu|Thursday|Fri|Friday|Sat|Saturday|Sun|Sunday|EOD|eod|EOW|eow|Q[1-4]|(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{1,2})\b)/;
 
 const BULLET_RE = /^(?:[-*+•·]|\d+[.)])\s+(.+)$/;
 
@@ -103,15 +103,15 @@ export function lintMeetingRecap(markdown) {
     const lineNo = i + 1;
 
     if (/^#{1,3}\s+/.test(trimmed)) {
-      if (CONFIRMED_HEAD_RE.test(trimmed)) {
-        section = "confirmed";
-        hasConfirmed = true;
-      } else if (IDEAS_HEAD_RE.test(trimmed)) {
+      if (IDEAS_HEAD_RE.test(trimmed)) {
         section = "ideas";
         hasIdeas = true;
       } else if (RISKS_HEAD_RE.test(trimmed)) {
         section = "risks";
         hasRisks = true;
+      } else if (CONFIRMED_HEAD_RE.test(trimmed)) {
+        section = "confirmed";
+        hasConfirmed = true;
       } else {
         section = "other";
       }
@@ -180,6 +180,8 @@ export function autoSplitToThreeBuckets(markdown, lang = "zh") {
   const isZh = lang === "zh";
   const lines = String(markdown || "").split(/\r?\n/);
   let title = isZh ? "# 会议纪要（三栏安全草稿）" : "# Meeting Recap (Safe 3-Bucket Draft)";
+  let titleCaptured = false;
+  let seenSectionHeading = false;
   let section = "none";
 
   const confirmed = [];
@@ -191,16 +193,24 @@ export function autoSplitToThreeBuckets(markdown, lang = "zh") {
     const trimmed = raw.trim();
     if (!trimmed) continue;
 
-    if (/^#\s+/.test(trimmed) && !CONFIRMED_HEAD_RE.test(trimmed) && !IDEAS_HEAD_RE.test(trimmed) && !RISKS_HEAD_RE.test(trimmed)) {
-      title = trimmed;
-      continue;
-    }
-
     if (/^#{1,3}\s+/.test(trimmed)) {
-      if (CONFIRMED_HEAD_RE.test(trimmed)) section = "confirmed";
-      else if (IDEAS_HEAD_RE.test(trimmed)) section = "ideas";
-      else if (RISKS_HEAD_RE.test(trimmed)) section = "risks";
-      else section = "other";
+      if (IDEAS_HEAD_RE.test(trimmed)) {
+        section = "ideas";
+        seenSectionHeading = true;
+      } else if (RISKS_HEAD_RE.test(trimmed)) {
+        section = "risks";
+        seenSectionHeading = true;
+      } else if (CONFIRMED_HEAD_RE.test(trimmed)) {
+        section = "confirmed";
+        seenSectionHeading = true;
+      } else {
+        if (/^#\s+/.test(trimmed) && !titleCaptured && !seenSectionHeading) {
+          title = trimmed;
+          titleCaptured = true;
+        }
+        section = "other";
+        seenSectionHeading = true;
+      }
       continue;
     }
 

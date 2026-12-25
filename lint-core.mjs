@@ -18,9 +18,9 @@ export const RISKS_HEAD_RE =
 export const OWNER_RE =
   /(?:(?:^|[\s(（])@[A-Za-z0-9_.\u4e00-\u9fa5-]+|负责人[:：]\s*\S+|Owner:\s*\S+)/i;
 export const DATE_RE =
-  /(?:\d{4}-\d{2}-\d{2}|\d{1,2}\/\d{1,2}|\d{1,2}月\d{1,2}日|周[一二三四五六日天]|下周|本周|明天|今天|\b(?:[Mm]on(?:day)?|[Tt]ue(?:sday)?|[Ww]ed(?:nesday)?|[Tt]hu(?:rsday)?|[Ff]ri(?:day)?|Sat|[Ss]aturday|[Ss]un(?:day)?|EOD|eod|EOW|eow|Q[1-4]|(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+\d{1,2})\b)/;
+  /(?:\d{4}-\d{2}-\d{2}|\d{1,2}\/\d{1,2}|\d{1,2}月\d{1,2}日|周[一二三四五六日天]|下周|本周|明天|今天|\b(?:Mon|Monday|Tue|Tuesday|Wed|Wednesday|Thu|Thursday|Fri|Friday|Sat|Saturday|Sun|Sunday|EOD|eod|EOW|eow|Q[1-4]|(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{1,2})\b)/;
 
-const BULLET_RE = /^(?:[-*•·]|\d+\.)\s+(.+)$/;
+const BULLET_RE = /^(?:[-*+•·]|\d+[.)])\s+(.+)$/;
 
 export const DEMOS = {
   zhSlippery: `# 周例会 AI 自动纪要（反例）
@@ -218,7 +218,15 @@ export function autoSplitToThreeBuckets(markdown, lang = "zh") {
       continue;
     }
 
-    // Confirmed or uncategorized bullet -> check strict commitment criteria
+    // Non-confirmed headings (e.g. ## Discussion, ## Notes, or unheaded bullets) are NEVER promoted to Confirmed
+    if (section !== "confirmed") {
+      const note = isZh ? "（来自讨论记录，需人工确认是否升级为承诺）" : " (from discussion notes: needs review before confirming)";
+      ideas.push(`${item}${note}`);
+      changes.push({ to: "ideas", reason: "unconfirmed_section", item });
+      continue;
+    }
+
+    // Confirmed / Action Items bullet -> check strict commitment criteria
     const hedge = item.match(HEDGE_RE);
     const dep = item.match(DEP_RE);
     const hasOwner = OWNER_RE.test(item);

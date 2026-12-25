@@ -71,7 +71,7 @@ node e2e-csp.mjs
 
 ## 5. Install as an Agent Skill (Claude Code, Codex, Cursor, Antigravity, Windsurf)
 
-This tool is bundled as the MIT `meeting-notes-protocol` skill in [`Sophon-LLC/agent-plugins`](https://github.com/Sophon-LLC/agent-plugins) (`v1.0.4`):
+This tool is bundled as the MIT `meeting-notes-protocol` skill in [`Sophon-LLC/agent-plugins`](https://github.com/Sophon-LLC/agent-plugins) (`v1.1.0`):
 
 ```bash
 claude plugin marketplace add Sophon-LLC/agent-plugins

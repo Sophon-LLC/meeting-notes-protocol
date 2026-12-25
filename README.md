@@ -69,6 +69,17 @@ node e2e-csp.mjs
 1. **Consent before capture**: announce what is being recorded and obtain explicit agreement from every participant before starting—avoid dropping an unannounced bot tile into a room.
 2. **Human sign-off before commitment**: software clarifies the conversation; deciding what becomes a promise still belongs to the people doing the work.
 
+## 5. Install as an Agent Skill (Claude Code, Codex, Cursor, Antigravity, Windsurf)
+
+This tool is bundled as the MIT `meeting-notes-protocol` skill in [`Sophon-LLC/agent-plugins`](https://github.com/Sophon-LLC/agent-plugins) (`v1.0.2`):
+
+```bash
+claude plugin marketplace add Sophon-LLC/agent-plugins
+claude plugin install sophon-office-security@sophon-agent-plugins
+```
+
+See also [Cue Office Agent & Developer Docs](https://cueoffice.ai/docs) (CLI / MCP / Skills).
+
 ---
 
 Built by **Eli (Sophon LLC)** while designing calm desktop voice & office tools ([heycue.io](https://heycue.io/) / [cueoffice.ai](https://cueoffice.ai/)).

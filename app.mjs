@@ -52,7 +52,7 @@ const I18N = {
     zeroBadge: "100% In-Browser · CSP connect-src 'none'",
     heroTitle: "Catch AI meeting notes turning 'we could explore' into 'ship Friday'",
     heroSub:
-      "Paste any recap from Granola, Notion AI, Zoom AI, Feishu, or Claude. Flags tentative hedges, missing owners/dates, and missing buckets in 1 second—and auto-demotes slippery lines into a safe 3-bucket draft locally.",
+      "Paste any recap from Granola, Notion AI, Zoom AI, Feishu, or Claude. Flags tentative hedges, missing owners/dates, and missing buckets in 1 second, and auto-demotes slippery lines into a safe 3-bucket draft locally.",
     inputTitle: "1. Paste an AI meeting recap (never leaves browser RAM)",
     demoSlippery: "Load Slippery AI Recap",
     demoClean: "Load Safe 3-Bucket Demo",
@@ -73,20 +73,20 @@ const I18N = {
     bucketOk: "Present",
     bucketMiss: "Missing",
     passTitle: "FORMAT CHECK PASSED: 3 buckets intact (verify against transcript)",
-    passDesc: (n) => `Verified ${n} confirmed item(s) against format rules (owner, date, zero hedge phrases). This checker does not read call audio—still verify against what was actually said.`,
+    passDesc: (n) => `Verified ${n} confirmed item(s) against format rules (owner, date, zero hedge phrases). This checker does not read call audio - still verify against what was actually said.`,
     failTitle: (n) => `BLOCKED: ${n} commitment-slippage or structure issue(s) found`,
     failDesc: "Click 'Auto-Demote to Safe 3 Buckets' to move hedged, unparsed prose, or unowned lines out of Confirmed Commitments before posting.",
     codeMap: {
-      HEDGE_IN_CONFIRMED: (i) => `Tentative phrase "${i.match}" inside Confirmed Commitments—move to Tentative Ideas or Dependencies.`,
+      HEDGE_IN_CONFIRMED: (i) => `Tentative phrase "${i.match}" inside Confirmed Commitments - move to Tentative Ideas or Dependencies.`,
       MISSING_OWNER: () => "Confirmed commitment is missing an explicit owner (@handle / Owner:).",
       MISSING_DATE: () => "Confirmed commitment is missing an explicit target date or time window.",
-      UNPARSED_PROSE_IN_CONFIRMED: () => "Non-bullet prose line inside Confirmed Commitments cannot be auto-verified—convert to a bullet or demote for review.",
+      UNPARSED_PROSE_IN_CONFIRMED: () => "Non-bullet prose line inside Confirmed Commitments cannot be auto-verified - convert to a bullet or demote for review.",
       MISSING_BUCKET_CONFIRMED: () => "Missing Bucket 1: Confirmed Commitments.",
       MISSING_BUCKET_IDEAS: () => "Missing Bucket 2: Tentative Ideas (ideas slip into Action Items when this bucket is absent).",
       MISSING_BUCKET_RISKS: () => "Missing Bucket 3: Open Dependencies & Risks.",
     },
     fixedSummary: (moved, kept, unparsed = 0) =>
-      `Demoted ${moved} line(s)${unparsed ? ` (including ${unparsed} preserved prose note(s))` : ""}, kept ${kept} formatted commitment(s) — format check passed (verify against transcript)`,
+      `Demoted ${moved} line(s)${unparsed ? ` (including ${unparsed} preserved prose note(s))` : ""}, kept ${kept} formatted commitment(s) - format check passed (verify against transcript)`,
     receiptBtn: "Export Team Warning Card (PNG)",
     receiptReady: "Zero-text team warning card ready (safe to drop in Slack/Teams)",
     receiptDownload: "Download PNG",
@@ -165,7 +165,7 @@ function applyLang(next, { reloadDemo = false } = {}) {
   document.title =
     lang === "zh"
       ? "AI 会议纪要防越界校验器 · 纯本机零上传"
-      : "Meeting Notes Slippage Guard — 0 Bytes Uploaded";
+      : "Meeting Notes Slippage Guard - 0 Bytes Uploaded";
   $("btn-zh").setAttribute("aria-pressed", String(lang === "zh"));
   $("btn-en").setAttribute("aria-pressed", String(lang === "en"));
   const d = I18N[lang];

@@ -27,19 +27,21 @@ const I18N = {
     buckets: ["一、已确认事项", "二、待评估设想", "三、前提与风险"],
     bucketOk: "栏位齐全",
     bucketMiss: "缺失栏位",
-    passTitle: "通过校验：三栏完整，0 条承诺越界风险",
-    passDesc: (n) => `共核验 ${n} 条已确认事项，全部具备明确负责人与日期且未混入试探性措辞。可放心人工复核后发群。`,
+    passTitle: "格式规则通过：三栏完整（发群前仍需人工对照原话确认）",
+    passDesc: (n) => `共核验 ${n} 条已确认事项，满足负责人/日期与无试探词的格式规则。工具不会读录音原话，发群前请人工对照会议原话确认。`,
     failTitle: (n) => `拦截到 ${n} 处承诺越界或结构缺失`,
-    failDesc: "建议先点左侧「一键安全拆回三栏草稿」，把带限定条件或无负责人的条目降级回设想/风险栏，再人工确认发群。",
+    failDesc: "建议先点左侧「一键安全拆回三栏草稿」，把带限定条件、非列表正文或无负责人的条目降级回设想/风险栏，再人工确认发群。",
     codeMap: {
       HEDGE_IN_CONFIRMED: (i) => `待办混入试探词「${i.match}」：严禁把条件讨论写成硬承诺，应降级至待评估或前提风险栏。`,
       MISSING_OWNER: () => "已确认事项缺少明确负责人（需标明 @姓名 或 负责人：XXX）。",
       MISSING_DATE: () => "已确认事项缺少明确截止日期或时间窗口（如 2026-12-28 / 周四）。",
+      UNPARSED_PROSE_IN_CONFIRMED: () => "已确认事项里出现非列表段落，规则引擎无法自动核验负责人与日期，建议拆成条目或降级到待评估/风险栏。",
       MISSING_BUCKET_CONFIRMED: () => "缺少「一、已确认事项」栏位。",
       MISSING_BUCKET_IDEAS: () => "缺少「二、待评估设想」栏位（脑暴与试探项无处安放时容易滑进待办）。",
       MISSING_BUCKET_RISKS: () => "缺少「三、前提与风险」栏位（法务、审批、外部依赖应单独列出）。",
     },
-    fixedSummary: (moved, kept) => `已自动降级 ${moved} 条越界/待补条目，保留 ${kept} 条明确承诺，校验结果 0 风险`,
+    fixedSummary: (moved, kept, unparsed = 0) =>
+      `已降级 ${moved} 条条目${unparsed ? `（保留 ${unparsed} 行非列表正文）` : ""}，保留 ${kept} 条明确承诺，已通过三栏格式校验（仍请人工核对原话）`,
     receiptBtn: "生成工作群防坑提醒卡 (PNG · 零正文)",
     receiptReady: "已生成工作群防坑提醒卡（不含任何人名或会议内容，可直接转发）",
     receiptDownload: "下载 PNG",
@@ -70,19 +72,21 @@ const I18N = {
     buckets: ["1. Confirmed", "2. Tentative Ideas", "3. Dependencies"],
     bucketOk: "Present",
     bucketMiss: "Missing",
-    passTitle: "PASS: All 3 buckets intact, 0 commitment slippage risks",
-    passDesc: (n) => `Verified ${n} confirmed commitment(s) with explicit owners, dates, and zero tentative hedge phrases.`,
+    passTitle: "FORMAT CHECK PASSED: 3 buckets intact (verify against transcript)",
+    passDesc: (n) => `Verified ${n} confirmed item(s) against format rules (owner, date, zero hedge phrases). This checker does not read call audio—still verify against what was actually said.`,
     failTitle: (n) => `BLOCKED: ${n} commitment-slippage or structure issue(s) found`,
-    failDesc: "Click 'Auto-Demote to Safe 3 Buckets' to move hedged or unowned lines out of Confirmed Commitments before posting.",
+    failDesc: "Click 'Auto-Demote to Safe 3 Buckets' to move hedged, unparsed prose, or unowned lines out of Confirmed Commitments before posting.",
     codeMap: {
       HEDGE_IN_CONFIRMED: (i) => `Tentative phrase "${i.match}" inside Confirmed Commitments—move to Tentative Ideas or Dependencies.`,
       MISSING_OWNER: () => "Confirmed commitment is missing an explicit owner (@handle / Owner:).",
       MISSING_DATE: () => "Confirmed commitment is missing an explicit target date or time window.",
+      UNPARSED_PROSE_IN_CONFIRMED: () => "Non-bullet prose line inside Confirmed Commitments cannot be auto-verified—convert to a bullet or demote for review.",
       MISSING_BUCKET_CONFIRMED: () => "Missing Bucket 1: Confirmed Commitments.",
       MISSING_BUCKET_IDEAS: () => "Missing Bucket 2: Tentative Ideas (ideas slip into Action Items when this bucket is absent).",
       MISSING_BUCKET_RISKS: () => "Missing Bucket 3: Open Dependencies & Risks.",
     },
-    fixedSummary: (moved, kept) => `Demoted ${moved} slippery/incomplete line(s), kept ${kept} verified commitment(s) — 0 slippage risks`,
+    fixedSummary: (moved, kept, unparsed = 0) =>
+      `Demoted ${moved} line(s)${unparsed ? ` (including ${unparsed} preserved prose note(s))` : ""}, kept ${kept} formatted commitment(s) — format check passed (verify against transcript)`,
     receiptBtn: "Export Team Warning Card (PNG)",
     receiptReady: "Zero-text team warning card ready (safe to drop in Slack/Teams)",
     receiptDownload: "Download PNG",
@@ -150,7 +154,7 @@ function runAutoFix() {
   const raw = input.value.trim();
   if (!raw) return;
   lastFixed = autoSplitToThreeBuckets(raw, lang);
-  fixedSummary.textContent = I18N[lang].fixedSummary(lastFixed.movedCount, lastFixed.keptConfirmed);
+  fixedSummary.textContent = I18N[lang].fixedSummary(lastFixed.movedCount, lastFixed.keptConfirmed, lastFixed.unparsedCount);
   fixedOutput.textContent = lastFixed.markdown;
   fixedBox.hidden = false;
 }

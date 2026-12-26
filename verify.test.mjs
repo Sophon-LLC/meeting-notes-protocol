@@ -94,3 +94,25 @@ test("buildMeetingReceiptModel produces anonymized bilingual card models with ze
     assert.equal(model.metrics.length, 4);
   }
 });
+
+test("Ship by Friday does not pass as having owner 'Friday' and non-bullet prose is never silently dropped", () => {
+  const fridayRecap = "## 1. Confirmed Commitments\n- Ship by Friday.\n## 2. Tentative Ideas\n- None yet\n## 3. Open Dependencies & Risks\n- None yet\n";
+  const fridayLint = lintMeetingRecap(fridayRecap);
+  assert.equal(fridayLint.ok, false);
+  assert.ok(fridayLint.issues.some((i) => i.code === "MISSING_OWNER"), "Ship by Friday must trigger MISSING_OWNER");
+
+  const proseRecap = "## 一、已确认事项\n周五暂不发版，等法务确认。\n- @林明 2026-12-28 前合并脚本\n";
+  const proseLint = lintMeetingRecap(proseRecap);
+  assert.equal(proseLint.ok, false);
+  assert.ok(proseLint.issues.some((i) => i.code === "UNPARSED_PROSE_IN_CONFIRMED"));
+
+  const split = autoSplitToThreeBuckets(proseRecap, "zh");
+  assert.equal(split.unparsedCount, 1);
+  assert.equal(split.keptConfirmed, 1);
+  assert.equal(split.lintAfter.ok, true);
+  assert.match(split.markdown, /周五暂不发版，等法务确认。/, "Non-bullet prose must be preserved, never dropped");
+
+  const unconfirmedMd = `## 1. Confirmed Commitments\n- @Maya ship build by 2026-12-28\n## 未确认事项\n- Maybe test prototype\n## 3. Open Dependencies & Risks\n- None yet\n`;
+  const unconfirmedLint = lintMeetingRecap(unconfirmedMd);
+  assert.equal(unconfirmedLint.ok, true, "未确认事项 must classify into Ideas rather than Confirmed");
+});

@@ -1,6 +1,6 @@
 /**
  * Pure ESM core for the Three-Bucket Meeting Notes Protocol & Commitment-Slippage Guard.
- * Zero dependencies, zero network calls.
+ * Zero dependencies, zero network calls — shared identically by Node CLI and Browser UI.
  */
 
 export const HEDGE_RE =
@@ -16,7 +16,7 @@ export const RISKS_HEAD_RE =
   /^#{1,3}\s+(?!\s).*(?:前提|风险|依赖|卡点|\bRisks?\b|\bDependencies\b|\bCaveats?\b|\bBlockers?\b|\bOpen\s+Questions?\b)/i;
 
 export const OWNER_RE =
-  /(?:(?:^|[\s(（])@[A-Za-z0-9_.\u4e00-\u9fa5-]+|负责人[:：]\s*\S+|Owner:\s*\S+)/i;
+  /(?:(?:^|[\s(（])@[A-Za-z0-9_.\u4e00-\u9fa5-]+|负责人[:：]\s*\S+|Owner:\s*\S+|\bassigned\s+to\s+(?!(?:Mon|Monday|Tue|Tuesday|Wed|Wednesday|Thu|Thursday|Fri|Friday|Sat|Saturday|Sun|Sunday)\b)[A-Z][a-z]+)/i;
 export const DATE_RE =
   /(?:\d{4}-\d{2}-\d{2}|\b(?:0?[1-9]|1[0-2])\/(?:0?[1-9]|[12]\d|3[01])\b|\d{1,2}月\d{1,2}日|周[一二三四五六日天]|下周|本周|明天|今天|\b(?:Mon|Monday|Tue|Tuesday|Wed|Wednesday|Thu|Thursday|Fri|Friday|Sat|Saturday|Sun|Sunday|EOD|eod|EOW|eow|Q[1-4]|(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{1,2})\b)/;
 
@@ -118,34 +118,44 @@ export function lintMeetingRecap(markdown) {
       continue;
     }
 
-    if (section === "confirmed" && BULLET_RE.test(trimmed)) {
-      const bulletBody = trimmed.match(BULLET_RE)[1].trim();
-      if (/^(?:暂无|无|None(?:\s+yet)?|N\/A)$/i.test(bulletBody)) continue;
-      confirmedItems++;
-      const hedgeMatch = trimmed.match(HEDGE_RE);
-      if (hedgeMatch) {
+    if (section === "confirmed") {
+      if (BULLET_RE.test(trimmed)) {
+        const bulletBody = trimmed.match(BULLET_RE)[1].trim();
+        if (/^(?:暂无|无|None(?:\s+yet)?|N\/A)$/i.test(bulletBody)) continue;
+        confirmedItems++;
+        const hedgeMatch = trimmed.match(HEDGE_RE);
+        if (hedgeMatch) {
+          issues.push({
+            code: "HEDGE_IN_CONFIRMED",
+            line: lineNo,
+            match: hedgeMatch[0],
+            text: trimmed,
+            message: `Tentative phrase "${hedgeMatch[0]}" appears in Confirmed Commitments - move to Tentative Ideas or Open Dependencies.`,
+          });
+        }
+        if (!OWNER_RE.test(trimmed)) {
+          issues.push({
+            code: "MISSING_OWNER",
+            line: lineNo,
+            text: trimmed,
+            message: "Confirmed commitment is missing an explicit owner (@name / 负责人 / Owner:).",
+          });
+        }
+        if (!DATE_RE.test(trimmed)) {
+          issues.push({
+            code: "MISSING_DATE",
+            line: lineNo,
+            text: trimmed,
+            message: "Confirmed commitment is missing an explicit target date or time window.",
+          });
+        }
+      } else if (trimmed && !/^(?:暂无|无|None(?:\s+yet)?|N\/A|---+)$/i.test(trimmed)) {
         issues.push({
-          code: "HEDGE_IN_CONFIRMED",
-          line: lineNo,
-          match: hedgeMatch[0],
-          text: trimmed,
-          message: `Tentative phrase "${hedgeMatch[0]}" appears in Confirmed Commitments — move to Tentative Ideas or Open Dependencies.`,
-        });
-      }
-      if (!OWNER_RE.test(trimmed)) {
-        issues.push({
-          code: "MISSING_OWNER",
+          code: "UNPARSED_PROSE_IN_CONFIRMED",
           line: lineNo,
           text: trimmed,
-          message: "Confirmed commitment is missing an explicit owner (@name / 负责人 / Owner:).",
-        });
-      }
-      if (!DATE_RE.test(trimmed)) {
-        issues.push({
-          code: "MISSING_DATE",
-          line: lineNo,
-          text: trimmed,
-          message: "Confirmed commitment is missing an explicit target date or time window.",
+          message:
+            "Non-bullet prose line inside Confirmed Commitments cannot be auto-verified - convert to a bullet with @owner + date or move to Tentative Ideas / Dependencies.",
         });
       }
     }
@@ -174,7 +184,8 @@ export function lintMeetingRecap(markdown) {
  *   - Keeps genuinely confirmed lines (no hedge words + explicit owner + explicit date) in Bucket 1
  *   - Demotes caveat/dependency lines into Bucket 3 (Open Dependencies & Risks)
  *   - Demotes hedge/incomplete lines into Bucket 2 (Tentative Ideas) with an explicit note
- * Always returns a draft that passes lintMeetingRecap() with 0 commitment-slippage issues.
+ *   - Preserves non-bullet prose lines instead of silently dropping them
+ * Always returns a draft that passes lintMeetingRecap() format checks.
  */
 export function autoSplitToThreeBuckets(markdown, lang = "zh") {
   const isZh = lang === "zh";
@@ -188,10 +199,11 @@ export function autoSplitToThreeBuckets(markdown, lang = "zh") {
   const ideas = [];
   const risks = [];
   const changes = [];
+  let unparsedCount = 0;
 
   for (const raw of lines) {
     const trimmed = raw.trim();
-    if (!trimmed) continue;
+    if (!trimmed || /^---+$/.test(trimmed)) continue;
 
     if (/^#{1,3}\s+/.test(trimmed)) {
       if (IDEAS_HEAD_RE.test(trimmed)) {
@@ -215,7 +227,24 @@ export function autoSplitToThreeBuckets(markdown, lang = "zh") {
     }
 
     const bulletMatch = trimmed.match(BULLET_RE);
-    if (!bulletMatch) continue;
+    if (!bulletMatch) {
+      if (/^(?:暂无|无|None(?:\s+yet)?|N\/A)$/i.test(trimmed)) continue;
+      unparsedCount++;
+      if (section === "ideas") {
+        ideas.push(trimmed);
+      } else if (section === "risks") {
+        risks.push(trimmed);
+      } else if (DEP_RE.test(trimmed)) {
+        const note = isZh ? "（原非列表正文已保留待复核）" : " (preserved non-bullet note for human review)";
+        risks.push(`${trimmed}${note}`);
+        changes.push({ to: "risks", reason: isZh ? "非列表正文保留" : "non-bullet prose preserved", item: trimmed });
+      } else {
+        const note = isZh ? "（原非列表正文已保留待复核）" : " (preserved non-bullet note for human review)";
+        ideas.push(`${trimmed}${note}`);
+        changes.push({ to: "ideas", reason: isZh ? "非列表正文保留" : "non-bullet prose preserved", item: trimmed });
+      }
+      continue;
+    }
     const item = bulletMatch[1].trim();
     if (!item || /^(?:暂无|无|None(?:\s+yet)?)$/i.test(item)) continue;
 
@@ -290,6 +319,7 @@ export function autoSplitToThreeBuckets(markdown, lang = "zh") {
     markdown: out,
     keptConfirmed: confirmed.length,
     movedCount: changes.length,
+    unparsedCount,
     changes,
     lintAfter: lintMeetingRecap(out),
   };

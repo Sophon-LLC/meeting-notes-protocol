@@ -39,7 +39,7 @@ export function buildMeetingReceiptModel(report, { fixed = null, lang = "zh" } =
         },
         PASS: {
           badge: "三栏格式校验通过 · 请核对原话",
-          headline: "已确认栏含负责人、日期且无模糊词",
+          headline: "已确认栏含负责人与日期",
           sub: "格式规则未命中越界词，发群前仍请对照会议原话确认。",
           accent: "#90C8AE",
           pillBg: "#16241E",

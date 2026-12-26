@@ -22,8 +22,8 @@ const I18N = {
     copyPromptBtn: "一键复制三栏模板",
     copiedPrompt: "已复制三栏模板",
     promptSub: "把下面规则设为会议纪要默认模板，先在源头把「设想」和「承诺」拆开；发群前再贴回上方花 10 秒复核。",
-    footerLeft: "请致天下AI · Eli 开源协作边界小工具（MIT · 零追踪 · CSP connect-src 'none'）",
-    footerRightPrefix: "克制的桌面语音与本地办公工具：",
+    footerLeft: "© 2026 Cue · Sophon LLC · MIT 开源 · 零追踪 · CSP connect-src 'none'",
+    footerRightPrefix: "本地优先 Mac & Windows AI 助手：",
     buckets: ["一、已确认事项", "二、待评估设想", "三、前提与风险"],
     bucketOk: "栏位齐全",
     bucketMiss: "缺失栏位",
@@ -67,8 +67,8 @@ const I18N = {
     copyPromptBtn: "Copy Prompt Guard",
     copiedPrompt: "Prompt guard copied",
     promptSub: "Paste this into Granola, Notion AI, Otter, or Claude summary templates, then run a 10-second check above before posting.",
-    footerLeft: "Built by Eli (Sophon LLC) · MIT · Zero tracking · CSP connect-src 'none'",
-    footerRightPrefix: "Calm desktop voice & local office tools: ",
+    footerLeft: "© 2026 Cue · Sophon LLC · MIT Open Source · CSP connect-src 'none'",
+    footerRightPrefix: "Local-first Mac & Windows AI: ",
     buckets: ["1. Confirmed", "2. Tentative Ideas", "3. Dependencies"],
     bucketOk: "Present",
     bucketMiss: "Missing",
@@ -243,11 +243,7 @@ input.addEventListener("input", () => {
 });
 
 function resolveInitialLang(searchParams) {
-  const explicit = (searchParams.get("lang") || "").toLowerCase();
-  if (explicit === "en") return "en";
-  if (explicit === "zh") return "zh";
-  const langs = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ""];
-  return langs.some((l) => /^zh\b/i.test(l)) ? "zh" : "en";
+  return (searchParams.get("lang") || "").toLowerCase() === "zh" ? "zh" : "en";
 }
 
 const params = new URLSearchParams(window.location.search);

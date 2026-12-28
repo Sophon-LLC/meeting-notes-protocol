@@ -85,16 +85,16 @@ All five standalone tools run locally with zero cloud uploads (browser tools enf
 
 Unified browser suite: [tools.heycue.io](https://tools.heycue.io/?lang=en)
 
-## 5. Install as an Agent Skill (Claude Code, Codex, Cursor, Antigravity, Windsurf)
+## 5. Install as an Agent Skill (Claude Code, Codex, Cursor, Antigravity, Windsurf, OpenClaw)
 
-This tool is bundled as the MIT `meeting-notes-protocol` skill in [`Sophon-LLC/agent-plugins`](https://github.com/Sophon-LLC/agent-plugins) (`v1.1.0`):
+This tool is bundled as the MIT `meeting-notes-protocol` skill in [`Sophon-LLC/agent-plugins`](https://github.com/Sophon-LLC/agent-plugins) (`v1.14.2`, 16 zero-dependency MIT skills):
 
 ```bash
 claude plugin marketplace add Sophon-LLC/agent-plugins
 claude plugin install sophon-office-security@sophon-agent-plugins
 ```
 
-See also [Cue Office Agent & Developer Docs](https://cueoffice.ai/docs) (CLI / MCP / Skills).
+See also [Cue Office Agent & Developer Docs](https://cueoffice.ai/docs) ([Skills](https://cueoffice.ai/docs/skills) · [Security Architecture](https://cueoffice.ai/docs/security) · [15-Locale Zero-Upload Tools Hub](https://cueoffice.ai/tools)).
 
 ---
 

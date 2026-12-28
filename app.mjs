@@ -125,7 +125,7 @@ function renderLint() {
   lastReport = res;
   const verdictHtml = res.ok
     ? `<div class="verdict PASS"><div class="verdict-title">${esc(d.passTitle)}</div><div class="verdict-desc">${esc(d.passDesc(res.confirmedItems))}</div></div>`
-    : `<div class="verdict FAIL"><div class="verdict-title">${esc(d.failTitle(res.issues.length))}</div><div class="verdict-desc">${esc(d.failDesc)}</div></div>`;
+    : `<div class="verdict FAIL"><div class="verdict-title">${esc(d.failTitle(res.issues.length))}</div><div class="verdict-desc">${esc(d.failDesc)}</div><div class="verdict-actions"><button type="button" class="btn btn-primary" id="btn-inline-autofix">${esc(d.fixBtn)} →</button></div></div>`;
 
   const bucketFlags = [res.buckets.confirmed, res.buckets.ideas, res.buckets.risks];
   const bucketsHtml = `<div class="buckets">${d.buckets
@@ -148,6 +148,13 @@ function renderLint() {
     : "";
 
   resultRoot.innerHTML = verdictHtml + bucketsHtml + issuesHtml;
+  const inlineFix = document.getElementById("btn-inline-autofix");
+  if (inlineFix) {
+    inlineFix.addEventListener("click", () => {
+      runAutoFix();
+      fixedBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    });
+  }
 }
 
 function runAutoFix() {

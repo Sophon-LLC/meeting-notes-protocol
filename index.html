@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0E0E10">
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none';">
   <title>Meeting Notes Slippage Guard - 0 Bytes Uploaded | Cue Local Trust Suite</title>
@@ -40,6 +41,7 @@
       --mono: "SF Mono", ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
+    a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid rgba(255, 255, 255, 0.78); outline-offset: 2px; }
     body { background: var(--paper); color: var(--ink); font: 15px/1.65 var(--sans); -webkit-font-smoothing: antialiased; }
     main { max-width: 1120px; margin: 0 auto; padding: 32px clamp(16px, 4vw, 36px) 80px; }
     .topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 18px; border-bottom: 1px solid var(--rule); font-size: 12px; color: var(--muted); }
@@ -71,6 +73,7 @@
     .verdict.PASS { border-color: var(--ok-bd); border-left-color: var(--ok); background: var(--ok-bg); color: var(--ok); }
     .verdict-title { font-family: var(--sans); font-size: 16.5px; font-weight: 600; margin-bottom: 5px; letter-spacing: -0.01em; }
     .verdict-desc { font-size: 13.5px; color: var(--ink); line-height: 1.58; }
+    .verdict-actions { margin-top: 11px; display: flex; flex-wrap: wrap; gap: 8px; }
     .buckets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
     .bucket { border: 1px solid var(--rule); border-radius: 10px; padding: 10px 11px; background: var(--inset); font-size: 12px; }
     .bucket strong { display: block; font-size: 12.5px; margin-bottom: 2px; color: var(--ink); }

@@ -105,7 +105,7 @@
   </style>
 </head>
 <body>
-  <main>
+  <main id="main-content">
     <div class="topbar">
       <div class="brand">
         <strong data-i18n="brandTitle">Meeting Notes Slippage Guard</strong>
@@ -131,7 +131,7 @@
           <button type="button" class="btn" id="btn-demo-slippery" data-i18n="demoSlippery">Load Slippery AI Recap</button>
           <button type="button" class="btn" id="btn-demo-clean" data-i18n="demoClean">Load Safe 3-Bucket Demo</button>
         </div>
-        <textarea id="recap-input" spellcheck="false" placeholder="Paste or drop a local .md / .txt meeting recap here (never leaves browser RAM)..."></textarea>
+        <textarea id="recap-input" spellcheck="false" aria-label="Paste or drop an AI meeting recap" placeholder="Paste or drop a local .md / .txt meeting recap here (never leaves browser RAM)..."></textarea>
         <div class="actions">
           <button type="button" class="btn btn-primary" id="btn-lint" data-i18n="lintBtn">Check Slippage</button>
           <button type="button" class="btn btn-accent" id="btn-autofix" data-i18n="fixBtn">Auto-Demote to Safe 3 Buckets</button>
@@ -141,7 +141,7 @@
 
       <section class="panel" aria-label="Result">
         <h2 data-i18n="resultTitle">2. Pre-Send Guard Report</h2>
-        <div id="result-root"></div>
+        <div id="result-root" aria-live="polite"></div>
         <div class="actions">
           <button type="button" class="btn" id="btn-receipt" data-i18n="receiptBtn">Export Team Warning Card (PNG)</button>
         </div>

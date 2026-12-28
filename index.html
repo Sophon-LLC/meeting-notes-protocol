@@ -65,8 +65,9 @@
     button.btn-primary:hover, a.btn-primary:hover { background: #E5E7EB; border-color: #E5E7EB; }
     button.btn-accent { background: transparent; border-color: var(--ring); color: var(--ink); font-weight: 500; padding: 9px 15px; border-radius: 12px; }
     button.btn-accent:hover { background: rgba(255, 255, 255, 0.06); border-color: rgba(255, 255, 255, 0.40); }
-    textarea#recap-input { width: 100%; min-height: 270px; font: 13.5px/1.65 var(--mono); padding: 13px; border: 1px solid var(--rule); border-radius: 12px; background: var(--inset); color: var(--ink); resize: vertical; }
+    textarea#recap-input { width: 100%; min-height: 270px; font: 13.5px/1.65 var(--mono); padding: 13px; border: 1px solid var(--rule); border-radius: 12px; background: var(--inset); color: var(--ink); resize: vertical; transition: border-color 0.15s ease, background 0.15s ease; }
     textarea#recap-input:focus { outline: 2px solid rgba(255, 255, 255, 0.28); border-color: var(--ring); }
+    textarea#recap-input.drag-over { border-style: dashed; border-color: #34D399; background: rgba(16, 185, 129, 0.08); }
     .actions { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 8px; }
     .verdict { border: 1px solid var(--rule); border-left-width: 3px; padding: 15px 17px; border-radius: 12px; margin-bottom: 14px; background: var(--inset); }
     .verdict.FAIL { border-color: var(--danger-bd); border-left-color: var(--danger); background: var(--danger-bg); color: var(--danger); }
@@ -130,7 +131,7 @@
           <button type="button" class="btn" id="btn-demo-slippery" data-i18n="demoSlippery">Load Slippery AI Recap</button>
           <button type="button" class="btn" id="btn-demo-clean" data-i18n="demoClean">Load Safe 3-Bucket Demo</button>
         </div>
-        <textarea id="recap-input" spellcheck="false"></textarea>
+        <textarea id="recap-input" spellcheck="false" placeholder="Paste or drop a local .md / .txt meeting recap here (never leaves browser RAM)..."></textarea>
         <div class="actions">
           <button type="button" class="btn btn-primary" id="btn-lint" data-i18n="lintBtn">Check Slippage</button>
           <button type="button" class="btn btn-accent" id="btn-autofix" data-i18n="fixBtn">Auto-Demote to Safe 3 Buckets</button>

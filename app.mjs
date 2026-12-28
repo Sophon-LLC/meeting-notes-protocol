@@ -248,6 +248,22 @@ input.addEventListener("input", () => {
   lastFixed = null;
   renderLint();
 });
+input.addEventListener("dragover", (e) => {
+  e.preventDefault();
+  input.classList.add("drag-over");
+});
+input.addEventListener("dragleave", () => input.classList.remove("drag-over"));
+input.addEventListener("drop", async (e) => {
+  const file = e.dataTransfer?.files?.[0];
+  input.classList.remove("drag-over");
+  if (!file || file.size > 2 * 1024 * 1024) return;
+  e.preventDefault();
+  input.value = await file.text();
+  fixedBox.hidden = true;
+  receiptBox.hidden = true;
+  lastFixed = null;
+  renderLint();
+});
 
 function resolveInitialLang(searchParams) {
   return (searchParams.get("lang") || "").toLowerCase() === "zh" ? "zh" : "en";

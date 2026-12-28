@@ -248,6 +248,13 @@ input.addEventListener("input", () => {
   lastFixed = null;
   renderLint();
 });
+input.addEventListener("keydown", (e) => {
+  if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+    e.preventDefault();
+    renderLint();
+    runAutoFix();
+  }
+});
 input.addEventListener("dragover", (e) => {
   e.preventDefault();
   input.classList.add("drag-over");
